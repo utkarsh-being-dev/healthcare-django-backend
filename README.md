@@ -7,7 +7,7 @@ REST API for managing patients, doctors and the assignments between them, built 
 Requires Python 3.10+ and PostgreSQL.
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/utkarsh-being-dev/healthcare-django-backend.git
 cd healthcare-backend
 
 python -m venv venv
