@@ -108,6 +108,11 @@ python manage.py runserver
 
 The API is now available at http://127.0.0.1:8000/.
 
+You can check that everything works in either of two ways:
+
+- **Browser:** open http://127.0.0.1:8000/, create an account and use the built-in interface to add patients and doctors and assign them.
+- **Thunder Client or Postman:** import the collection from the [`postman/`](postman/) folder (`postman/healthcare.postman_collection.json`) and run the requests in order. See [Trying it out](#trying-it-out) for details.
+
 ### Troubleshooting
 
 | Error | Likely cause |
