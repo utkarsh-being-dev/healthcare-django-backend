@@ -65,7 +65,7 @@ class AuthTests(APITestCase):
         self.assertIn("name", response.data)
         self.assertIn("password", response.data)
 
-    def test_root_lists_endpoints(self):
+    def test_home_page_is_served(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn("login", response.json()["endpoints"])
+        self.assertContains(response, "Healthcare console")

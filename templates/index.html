@@ -1,0 +1,505 @@
+<!doctype html>
+{% verbatim %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Healthcare console</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --paper: #f2f5f4; --side: #e7edec; --ink: #15252d; --muted: #5a6d75; --rule: #c7d2d5;
+  --field: #ffffff; --accent: #1d4e89; --on-accent: #ffffff; --danger: #b3261e; --ok: #1f7a4d;
+  --hover: #e9efee; --scrim: rgba(21, 37, 45, .38);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #11191d; --side: #0d1417; --ink: #e5eef0; --muted: #93a6ad; --rule: #2a393f;
+    --field: #172125; --accent: #7db0ff; --on-accent: #0b1620; --danger: #ff8f86; --ok: #72d6a3;
+    --hover: #172227; --scrim: rgba(0, 0, 0, .55);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); min-height: 100vh; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* buttons */
+.btn { border: 1px solid var(--rule); background: transparent; border-radius: 4px; padding: 8px 14px; cursor: pointer; }
+.btn:hover:not(:disabled) { background: var(--hover); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.1); background: var(--accent); }
+.link { border: 0; background: none; padding: 2px 4px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link.danger { color: var(--danger); }
+
+/* forms */
+.field { display: block; margin-bottom: 16px; }
+.field > span { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.field input, .field select, .field textarea {
+  width: 100%; background: var(--field); border: 1px solid var(--rule); border-radius: 4px; padding: 9px 10px;
+}
+.field textarea { min-height: 76px; resize: vertical; }
+.hint { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.err { color: var(--danger); font-size: 13px; margin-top: 3px; }
+.form-error { color: var(--danger); margin-bottom: 12px; white-space: pre-line; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+
+/* sign in */
+.auth { max-width: 420px; margin: 0 auto; padding: 9vh 20px 40px; }
+.auth h1 { font-size: 34px; line-height: 1.15; }
+.auth .lede { color: var(--muted); margin: 10px 0 28px; }
+.tabs { display: flex; border-bottom: 1px solid var(--rule); margin-bottom: 22px; }
+.tabs button { border: 0; background: none; padding: 10px 2px; margin-right: 22px; cursor: pointer; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.auth .btn.primary { width: 100%; padding: 11px; }
+.auth .foot { color: var(--muted); font-size: 13px; margin-top: 26px; }
+
+/* shell */
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; padding-bottom: 40px; }
+.side { background: var(--side); border-right: 1px solid var(--rule); padding: 26px 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.side h2 { font-size: 20px; padding: 0 22px 22px; }
+.side nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 11px 22px 11px 19px; cursor: pointer; border-left: 3px solid transparent; }
+.side nav button:hover { background: var(--hover); }
+.side nav button[aria-current="page"] { border-left-color: var(--accent); font-weight: 600; background: var(--hover); }
+.who { margin-top: auto; padding: 18px 22px 0; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); word-break: break-all; }
+.who .link { display: block; margin: 6px 0 0 -4px; font-size: 14px; }
+main { padding: 34px 44px 60px; max-width: 1040px; width: 100%; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+.head h1 { font-size: 30px; }
+.head p { margin: 4px 0 0; color: var(--muted); }
+
+/* tables */
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; font-size: 14px; padding: 8px 10px; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+td { padding: 12px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tbody tr:hover { background: var(--hover); }
+td.num { font-variant-numeric: tabular-nums; }
+td.acts { white-space: nowrap; text-align: right; }
+.muted { color: var(--muted); }
+.empty { padding: 36px 4px; color: var(--muted); }
+.empty strong { display: block; color: var(--ink); font-family: var(--serif); font-size: 19px; margin-bottom: 4px; }
+.pager { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: var(--muted); font-size: 14px; }
+.filter { max-width: 340px; margin-bottom: 18px; }
+.assign { display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: end; padding-bottom: 26px; margin-bottom: 26px; border-bottom: 1px solid var(--rule); }
+.assign .field { margin: 0; }
+
+/* drawer */
+.scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .18s; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--paper); border-left: 1px solid var(--rule);
+  transform: translateX(100%); transition: transform .2s ease; padding: 28px 28px 40px; overflow-y: auto; visibility: hidden; }
+.drawer.open { transform: none; visibility: visible; }
+.drawer h2 { font-size: 24px; margin-bottom: 20px; }
+.assigned { list-style: none; padding: 0; margin: 0; }
+.assigned li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+
+/* toast + request log */
+.toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 4px; max-width: min(560px, 92vw); white-space: pre-line; z-index: 30; }
+.toast.error { background: var(--danger); color: #fff; }
+.log { position: fixed; left: 232px; right: 0; bottom: 0; background: var(--side); border-top: 1px solid var(--rule); font: 13px/1.4 var(--mono); z-index: 20; }
+.log summary { padding: 9px 44px; cursor: pointer; list-style: none; display: flex; gap: 10px; }
+.log summary::-webkit-details-marker { display: none; }
+.log ol { list-style: none; margin: 0; padding: 0 44px 12px; max-height: 220px; overflow-y: auto; }
+.log li { display: flex; gap: 10px; padding: 2px 0; }
+.m { min-width: 56px; font-weight: 700; }
+.s2 { color: var(--ok); } .s4 { color: var(--danger); }
+.log .label { font-family: var(--sans); color: var(--muted); }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 0 0; }
+  .side h2 { padding: 0 16px 10px; width: 100%; }
+  .side nav { display: flex; width: 100%; overflow-x: auto; }
+  .side nav button { border-left: 0; border-bottom: 3px solid transparent; padding: 10px 16px; width: auto; }
+  .side nav button[aria-current="page"] { border-bottom-color: var(--accent); }
+  .who { margin: 0; border: 0; width: 100%; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .who .link { margin: 0; display: inline; }
+  main { padding: 22px 16px 60px; }
+  .log { left: 0; } .log summary, .log ol { padding-left: 16px; padding-right: 16px; }
+  .assign { grid-template-columns: 1fr; }
+  th, td { padding-left: 6px; padding-right: 6px; }
+  td.acts { white-space: normal; }
+  td.acts .link { display: inline-block; }
+  .row { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .drawer, .scrim { transition: none; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-labelledby="drawer-title" role="dialog" aria-modal="true"></aside>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const state = { access: null, refresh: null, email: "", tab: "patients", pages: { patients: 1, doctors: 1, mappings: 1 }, filter: "" };
+const calls = [];
+const PAGE_SIZE = 10;
+
+/* ---------- helpers ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  let value;
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === false || v == null) continue;
+    if (k === "class") el.className = v;
+    else if (k === "value") value = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  if (value !== undefined) el.value = value;
+  return el;
+}
+const keep = (kids) => kids.filter((k) => k != null && k !== false);
+const add = (parent, ...kids) => parent.append(...keep(kids));
+const fill = (parent, ...kids) => parent.replaceChildren(...keep(kids));
+const fmtDate = (s) => new Date(s).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+function persist() { try { sessionStorage.setItem("hc", JSON.stringify({ access: state.access, refresh: state.refresh, email: state.email })); } catch (e) {} }
+function restore() { try { const d = JSON.parse(sessionStorage.getItem("hc") || "null"); if (d) Object.assign(state, d); } catch (e) {} }
+
+let toastTimer;
+function toast(msg, kind) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast" + (kind === "error" ? " error" : ""); t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, kind === "error" ? 6500 : 2800);
+}
+
+/* ---------- API ---------- */
+class ApiError extends Error { constructor(status, data) { super("API error"); this.status = status; this.data = data; } }
+
+function errText(err) {
+  const d = err.data;
+  if (!d) return "Request failed (" + err.status + ").";
+  if (typeof d === "string") return "Request failed (" + err.status + ").";
+  if (d.detail) return d.detail;
+  return Object.entries(d).map(([k, v]) => {
+    const msg = Array.isArray(v) ? v.join(" ") : String(v);
+    return k === "non_field_errors" ? msg : k.replace(/_/g, " ") + ": " + msg;
+  }).join("\n");
+}
+
+function logCall(method, path, status) {
+  calls.unshift({ method, path, status });
+  calls.length = Math.min(calls.length, 14);
+  renderLog();
+}
+
+async function refreshAccess() {
+  if (!state.refresh) return false;
+  try {
+    const res = await fetch("/api/auth/refresh/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refresh: state.refresh }) });
+    logCall("POST", "/api/auth/refresh/", res.status);
+    if (!res.ok) return false;
+    state.access = (await res.json()).access; persist(); return true;
+  } catch (e) { return false; }
+}
+
+async function api(method, path, body, opts) {
+  opts = opts || {};
+  const auth = opts.auth !== false;
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (auth && state.access) headers["Authorization"] = "Bearer " + state.access;
+  let res;
+  try {
+    res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch (e) {
+    throw new ApiError(0, { detail: "Cannot reach the server. Is it running?" });
+  }
+  logCall(method, path, res.status);
+  if (res.status === 401 && auth) {
+    if (!opts.retried && await refreshAccess()) return api(method, path, body, Object.assign({}, opts, { retried: true }));
+    signOut("Your session ended. Sign in again.");
+    const ended = new ApiError(401, { detail: "Session ended." });
+    ended.handled = true;
+    throw ended;
+  }
+  const text = await res.text();
+  let data = null;
+  if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data;
+}
+
+async function fetchAll(path) {
+  let out = [], url = path;
+  while (url) {
+    const d = await api("GET", url);
+    if (Array.isArray(d)) return d;
+    out = out.concat(d.results);
+    if (d.next) { const u = new URL(d.next); url = u.pathname + u.search; } else url = null;
+  }
+  return out;
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(title, content) {
+  const d = document.getElementById("drawer");
+  d.replaceChildren(h("h2", { id: "drawer-title" }, title), content);
+  d.classList.add("open"); document.getElementById("scrim").classList.add("open");
+  const first = d.querySelector("input, select, textarea, button"); if (first) setTimeout(() => first.focus(), 60);
+}
+function closeDrawer() { document.getElementById("drawer").classList.remove("open"); document.getElementById("scrim").classList.remove("open"); }
+document.getElementById("scrim").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+/* ---------- form pieces ---------- */
+function field(label, name, o) {
+  o = o || {};
+  let input;
+  if (o.options) input = h("select", { name, value: o.value }, o.options.map(([v, l]) => h("option", { value: v }, l)));
+  else if (o.textarea) input = h("textarea", { name, value: o.value || "" });
+  else input = h("input", { name, type: o.type || "text", value: o.value == null ? "" : o.value, placeholder: o.placeholder, min: o.min, max: o.max, autocomplete: o.autocomplete });
+  return h("label", { class: "field" }, h("span", null, label), input, o.hint ? h("div", { class: "hint" }, o.hint) : null, h("div", { class: "err", "data-for": name }));
+}
+function showErrors(form, err) {
+  form.querySelectorAll(".err").forEach((e) => { e.textContent = ""; });
+  const box = form.querySelector(".form-error"); box.textContent = "";
+  const d = err.data;
+  if (err.status === 400 && d && typeof d === "object" && !d.detail) {
+    const rest = {};
+    for (const [k, v] of Object.entries(d)) {
+      const slot = form.querySelector('.err[data-for="' + k + '"]');
+      if (slot) slot.textContent = Array.isArray(v) ? v.join(" ") : String(v); else rest[k] = v;
+    }
+    if (Object.keys(rest).length) box.textContent = errText({ status: 400, data: rest });
+  } else box.textContent = errText(err);
+}
+async function submitForm(form, button, run) {
+  button.disabled = true;
+  try { await run(); } catch (err) { if (!err.handled) showErrors(form, err); } finally { button.disabled = false; }
+}
+function formShell(children, submitLabel) {
+  const submit = h("button", { type: "submit", class: "btn primary" }, submitLabel);
+  const form = h("form", { novalidate: true }, children, h("div", { class: "form-error", role: "alert" }),
+    h("div", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: closeDrawer }, "Cancel"), submit));
+  return { form, submit };
+}
+const readForm = (f) => Object.fromEntries(new FormData(f));
+
+/* ---------- page pieces ---------- */
+function pageHead(title, sub, action) {
+  return h("div", { class: "head" }, h("div", null, h("h1", null, title), h("p", null, sub)), action);
+}
+function dataTable(heads, rows, empty) {
+  if (!rows.length) return h("div", { class: "empty" }, h("strong", null, empty[0]), empty[1]);
+  return h("div", { class: "tablewrap" }, h("table", null,
+    h("thead", null, h("tr", null, heads.map((x) => h("th", null, x)))),
+    h("tbody", null, rows.map((cells) => h("tr", null, cells)))));
+}
+function pager(kind, data, reload) {
+  const page = state.pages[kind];
+  const pages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
+  if (data.count <= PAGE_SIZE) return null;
+  return h("div", { class: "pager" },
+    h("button", { class: "btn", disabled: !data.previous, onclick: () => { state.pages[kind] = page - 1; reload(); } }, "Previous"),
+    "Page " + page + " of " + pages + " (" + data.count + " records)",
+    h("button", { class: "btn", disabled: !data.next, onclick: () => { state.pages[kind] = page + 1; reload(); } }, "Next"));
+}
+async function removeRecord(path, what, reload) {
+  if (!confirm("Delete this " + what + "? This cannot be undone.")) return;
+  try { await api("DELETE", path); toast(what[0].toUpperCase() + what.slice(1) + " deleted"); reload(); }
+  catch (err) { if (!err.handled) toast(errText(err), "error"); }
+}
+
+/* ---------- patients ---------- */
+function patientForm(p, reload) {
+  const { form, submit } = formShell([
+    field("Full name", "name", { value: p && p.name, autocomplete: "off" }),
+    h("div", { class: "row" },
+      field("Age", "age", { type: "number", value: p && p.age, min: 0, max: 120 }),
+      field("Gender", "gender", { options: [["male", "Male"], ["female", "Female"], ["other", "Other"]], value: (p && p.gender) || "male" })),
+    field("Phone", "phone", { value: p && p.phone, hint: "10 to 14 digits, optional leading +" }),
+    field("Address", "address", { textarea: true, value: p && p.address }),
+    field("Medical history", "medical_history", { textarea: true, value: p && p.medical_history }),
+  ], p ? "Save changes" : "Add patient");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitForm(form, submit, async () => {
+      const body = readForm(form); body.age = body.age === "" ? null : Number(body.age);
+      if (p) await api("PUT", "/api/patients/" + p.id + "/", body); else await api("POST", "/api/patients/", body);
+      closeDrawer(); toast(p ? "Patient updated" : "Patient added"); reload();
+    });
+  });
+  return form;
+}
+async function showAssigned(p) {
+  const list = h("ul", { class: "assigned" });
+  const box = h("div", null, list);
+  async function load() {
+    const rows = await api("GET", "/api/mappings/" + p.id + "/");
+    list.replaceChildren(...(rows.length ? rows.map((r) => h("li", null,
+      h("div", null, h("strong", null, r.doctor.name), h("div", { class: "muted" }, r.doctor.specialization + ", assigned " + fmtDate(r.assigned_at))),
+      h("button", { class: "link danger", onclick: async () => { try { await api("DELETE", "/api/mappings/" + r.mapping_id + "/"); toast("Doctor removed"); load(); } catch (err) { if (!err.handled) toast(errText(err), "error"); } } }, "Remove")))
+      : [h("li", { class: "muted" }, "No doctors assigned yet. Use the Assignments section to add one.")]));
+  }
+  openDrawer("Doctors for " + p.name, box);
+  try { await load(); } catch (err) { if (!err.handled) toast(errText(err), "error"); }
+}
+async function viewPatients(root) {
+  const data = await api("GET", "/api/patients/?page=" + state.pages.patients);
+  if (!data.results.length && state.pages.patients > 1) { state.pages.patients -= 1; return viewPatients(root); }
+  const reload = () => loadTab();
+  add(root,
+    pageHead("Patients", "Records you have added. Other users cannot see them.", h("button", { class: "btn primary", onclick: () => openDrawer("Add patient", patientForm(null, reload)) }, "Add patient")),
+    dataTable(["Name", "Age", "Gender", "Phone", "Added", ""], data.results.map((p) => [
+      h("td", null, p.name), h("td", { class: "num" }, p.age), h("td", null, p.gender[0].toUpperCase() + p.gender.slice(1)),
+      h("td", { class: "num" }, p.phone || h("span", { class: "muted" }, "none")), h("td", null, fmtDate(p.created_at)),
+      h("td", { class: "acts" },
+        h("button", { class: "link", onclick: () => showAssigned(p) }, "Doctors"),
+        h("button", { class: "link", onclick: () => openDrawer("Edit patient", patientForm(p, reload)) }, "Edit"),
+        h("button", { class: "link danger", onclick: () => removeRecord("/api/patients/" + p.id + "/", "patient", reload) }, "Delete")),
+    ]), ["No patients yet", "Add your first patient to start assigning doctors."]),
+    pager("patients", data, reload));
+}
+
+/* ---------- doctors ---------- */
+function doctorForm(d, reload) {
+  const { form, submit } = formShell([
+    field("Full name", "name", { value: d && d.name, autocomplete: "off" }),
+    field("Specialization", "specialization", { value: d && d.specialization, placeholder: "For example, Cardiology" }),
+    field("Email", "email", { type: "email", value: d && d.email }),
+    h("div", { class: "row" },
+      field("Phone", "phone", { value: d && d.phone, hint: "Optional" }),
+      field("Years of experience", "experience_years", { type: "number", value: d ? d.experience_years : 0, min: 0, max: 70 })),
+  ], d ? "Save changes" : "Add doctor");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitForm(form, submit, async () => {
+      const body = readForm(form); body.experience_years = body.experience_years === "" ? null : Number(body.experience_years);
+      if (d) await api("PUT", "/api/doctors/" + d.id + "/", body); else await api("POST", "/api/doctors/", body);
+      closeDrawer(); toast(d ? "Doctor updated" : "Doctor added"); reload();
+    });
+  });
+  return form;
+}
+async function viewDoctors(root) {
+  const list = h("div");
+  const load = async () => {
+    const q = state.filter ? "&specialization=" + encodeURIComponent(state.filter) : "";
+    const data = await api("GET", "/api/doctors/?page=" + state.pages.doctors + q);
+    if (!data.results.length && state.pages.doctors > 1) { state.pages.doctors -= 1; return load(); }
+    fill(list,
+      dataTable(["Name", "Specialization", "Email", "Experience", ""], data.results.map((d) => [
+        h("td", null, d.name), h("td", null, d.specialization), h("td", null, d.email), h("td", { class: "num" }, d.experience_years + " yr"),
+        h("td", { class: "acts" },
+          h("button", { class: "link", onclick: () => openDrawer("Edit doctor", doctorForm(d, load)) }, "Edit"),
+          h("button", { class: "link danger", onclick: () => removeRecord("/api/doctors/" + d.id + "/", "doctor", load) }, "Delete")),
+      ]), state.filter ? ["No match", "No doctor has a specialization containing \u201c" + state.filter + "\u201d."] : ["No doctors yet", "Add a doctor, then assign them to patients."]),
+      pager("doctors", data, load));
+  };
+  let timer;
+  const filter = h("label", { class: "field filter" }, h("span", null, "Filter by specialization"),
+    h("input", { type: "search", value: state.filter, placeholder: "Type to filter", oninput: (e) => { clearTimeout(timer); timer = setTimeout(() => { state.filter = e.target.value.trim(); state.pages.doctors = 1; load().catch(() => {}); }, 300); } }));
+  add(root, pageHead("Doctors", "Shared by everyone. Only the person who added a doctor can edit or delete them.", h("button", { class: "btn primary", onclick: () => openDrawer("Add doctor", doctorForm(null, load)) }, "Add doctor")), filter, list);
+  await load();
+}
+
+/* ---------- assignments ---------- */
+async function viewMappings(root) {
+  const [patients, doctors, data] = await Promise.all([fetchAll("/api/patients/"), fetchAll("/api/doctors/"), api("GET", "/api/mappings/?page=" + state.pages.mappings)]);
+  if (!data.results.length && state.pages.mappings > 1) { state.pages.mappings -= 1; return viewMappings(root); }
+  const reload = () => loadTab();
+  const pSel = h("select", { name: "patient" }, patients.map((p) => h("option", { value: p.id }, p.name)));
+  const dSel = h("select", { name: "doctor" }, doctors.map((d) => h("option", { value: d.id }, d.name + " (" + d.specialization + ")")));
+  const assign = h("button", { class: "btn primary", disabled: !patients.length || !doctors.length, onclick: async (e) => {
+    e.target.disabled = true;
+    try { await api("POST", "/api/mappings/", { patient: Number(pSel.value), doctor: Number(dSel.value) }); toast("Doctor assigned"); reload(); }
+    catch (err) { if (!err.handled) toast(errText(err), "error"); e.target.disabled = false; }
+  } }, "Assign doctor");
+  const note = !patients.length ? "Add a patient first." : !doctors.length ? "Add a doctor first." : null;
+  add(root,
+    pageHead("Assignments", "Connect your patients to doctors.", null),
+    h("div", { class: "assign" }, h("label", { class: "field" }, h("span", null, "Patient"), pSel), h("label", { class: "field" }, h("span", null, "Doctor"), dSel), assign),
+    note ? h("p", { class: "muted" }, note) : null,
+    dataTable(["Patient", "Doctor", "Assigned", ""], data.results.map((m) => [
+      h("td", null, m.patient_name), h("td", null, m.doctor_name), h("td", null, fmtDate(m.assigned_at)),
+      h("td", { class: "acts" }, h("button", { class: "link danger", onclick: () => removeRecord("/api/mappings/" + m.id + "/", "assignment", reload) }, "Remove")),
+    ]), ["No assignments yet", "Pick a patient and a doctor above."]),
+    pager("mappings", data, reload));
+}
+
+/* ---------- shell ---------- */
+const TABS = [["patients", "Patients", viewPatients], ["doctors", "Doctors", viewDoctors], ["mappings", "Assignments", viewMappings]];
+let loading = 0;
+async function loadTab() {
+  const main = document.getElementById("main"); if (!main) return;
+  const ticket = ++loading;
+  const next = h("div");
+  try { await TABS.find((t) => t[0] === state.tab)[2](next); }
+  catch (err) { if (err.handled) return; next.replaceChildren(h("div", { class: "empty" }, h("strong", null, "Could not load this page"), errText(err))); }
+  if (ticket === loading) main.replaceChildren(next);
+}
+function renderLog() {
+  const el = document.getElementById("log"); if (!el) return;
+  const line = (c) => h("span", { class: c.status >= 400 || c.status === 0 ? "s4" : "s2" }, String(c.status));
+  const last = calls[0];
+  el.replaceChildren(
+    h("summary", null, h("span", { class: "label" }, "Request log"), last ? [h("span", { class: "m" }, last.method), h("span", null, last.path), line(last)] : h("span", { class: "label" }, "Calls to the API appear here")),
+    h("ol", null, calls.map((c) => h("li", null, h("span", { class: "m" }, c.method), h("span", null, c.path), line(c)))));
+}
+function renderShell() {
+  closeDrawer();
+  document.getElementById("root").replaceChildren(h("div", { class: "shell" },
+    h("aside", { class: "side" }, h("h2", null, "Healthcare console"),
+      h("nav", { "aria-label": "Sections" }, TABS.map(([id, label]) => h("button", { "aria-current": state.tab === id ? "page" : null, onclick: () => { state.tab = id; renderShell(); } }, label))),
+      h("div", { class: "who" }, h("span", null, state.email || "Signed in"), h("button", { class: "link", onclick: () => signOut() }, "Sign out"))),
+    h("main", { id: "main", "aria-live": "polite" }, h("p", { class: "muted" }, "Loading")),
+    h("details", { class: "log", id: "log" })));
+  renderLog(); loadTab();
+}
+
+/* ---------- sign in / register ---------- */
+function renderAuth(mode, notice) {
+  mode = mode || "login";
+  const isLogin = mode === "login";
+  const submit = h("button", { type: "submit", class: "btn primary" }, isLogin ? "Sign in" : "Create account");
+  const form = h("form", { novalidate: true },
+    isLogin ? null : field("Name", "name", { autocomplete: "name" }),
+    field("Email", "email", { type: "email", autocomplete: "email" }),
+    field("Password", "password", { type: "password", autocomplete: isLogin ? "current-password" : "new-password", hint: isLogin ? null : "At least 8 characters. Avoid common passwords." }),
+    h("div", { class: "form-error", role: "alert" }, notice || ""), submit);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitForm(form, submit, async () => {
+      const body = readForm(form);
+      if (!isLogin) await api("POST", "/api/auth/register/", body, { auth: false });
+      const t = await api("POST", "/api/auth/login/", { email: body.email, password: body.password }, { auth: false });
+      state.access = t.access; state.refresh = t.refresh; state.email = body.email.toLowerCase(); state.tab = "patients"; persist();
+      renderShell();
+    });
+  });
+  const tab = (m, label) => h("button", { type: "button", role: "tab", "aria-selected": String(mode === m), onclick: () => renderAuth(m) }, label);
+  document.getElementById("root").replaceChildren(h("div", { class: "auth" },
+    h("h1", null, "Healthcare console"),
+    h("p", { class: "lede" }, "Manage patients, doctors and the assignments between them."),
+    h("div", { class: "tabs", role: "tablist" }, tab("login", "Sign in"), tab("register", "Create account")),
+    form, h("p", { class: "foot" }, "This page uses the REST API at /api/. Every request it makes is shown in the request log once you sign in.")));
+  form.querySelector("input").focus();
+}
+function signOut(message) {
+  state.access = state.refresh = null; state.email = ""; persist(); closeDrawer(); renderAuth("login", message);
+}
+
+restore();
+if (state.access) renderShell(); else renderAuth("login");
+</script>
+{% endverbatim %}
+</body>
+</html>

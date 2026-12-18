@@ -131,6 +131,10 @@ All endpoints except register, login and refresh need the header `Authorization:
 { "patient": 1, "doctor": 1 }
 ```
 
+### Web interface
+
+Open http://127.0.0.1:8000/ in a browser after starting the server. The page is a small single-file client for the same REST API: create an account or sign in, then add, edit and delete patients and doctors, filter doctors by specialization, and assign doctors to patients. A request log at the bottom shows every API call it makes. It lives in [`templates/index.html`](templates/index.html) and needs no build step.
+
 ### Trying it out
 
 A Postman collection is in [`postman/`](postman/) and also imports into Thunder Client (VS Code). Create an environment variable `base_url` = `http://127.0.0.1:8000`, then run Register and Login first.
@@ -174,6 +178,7 @@ The database user needs permission to create the temporary test database.
 
 ```
 config/     settings, root URLs, shared permission and validator
+templates/  single-page web interface served at /
 accounts/   user model, register, login
 patients/   patient CRUD
 doctors/    doctor CRUD
