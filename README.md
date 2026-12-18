@@ -75,7 +75,7 @@ Edit `.env` and fill in the values. `DB_NAME`, `DB_USER` and `DB_PASSWORD` must 
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Database credentials | `healthcare` / `postgres` / empty |
 | `DB_HOST` / `DB_PORT` | Database location | `localhost` / `5432` |
 | `ACCESS_TOKEN_MINUTES` | JWT access token lifetime | `60` |
-| `AUTH_THROTTLE_RATE` | Rate limit for register and login | `10/min` |
+| `AUTH_THROTTLE_RATE` | Rate limit for register and login | `20/min` |
 
 The `.env` file is ignored by git and must never be committed.
 
@@ -152,7 +152,7 @@ List endpoints are paginated (10 per page). Use `?page=2` to move through the re
 
 Doctors can be filtered with `GET /api/doctors/?specialization=cardio` (case-insensitive, partial match).
 
-Register and login are rate limited to 10 requests per minute per IP (configurable with `AUTH_THROTTLE_RATE`). Exceeding it returns `429 Too Many Requests`.
+Register and login are rate limited to 20 requests per minute per IP (configurable with `AUTH_THROTTLE_RATE`). Exceeding it returns `429 Too Many Requests`.
 
 ## Design decisions
 
