@@ -2,6 +2,24 @@
 
 REST API for managing patients, doctors and the assignments between them, built with Django, Django REST Framework and PostgreSQL. Authentication uses JWT.
 
+## How it works
+
+There is one kind of account: a **user** who registers and signs in. Patients and doctors are not accounts, they are records that a signed-in user creates and manages. Assigning a doctor to a patient links two of those records.
+
+```
+User --creates--> Patient ---+
+                             +--- PatientDoctorMapping (one row per patient and doctor pair)
+User --creates--> Doctor  ---+
+```
+
+| Records | Who can read them | Who can change or delete them |
+|---|---|---|
+| Patients | Only the user who added them | That user |
+| Doctors | Every signed-in user | The user who added them |
+| Assignments | The user who owns the patient | That user, who can assign any doctor to their own patients |
+
+Requests without a valid token get `401`. Patients that belong to someone else return `404`, so their existence is not revealed.
+
 ## Setup
 
 Requires **Python 3.10+** (developed on 3.12) and **PostgreSQL 14+**.
@@ -152,6 +170,8 @@ curl -X POST http://127.0.0.1:8000/api/auth/login/ \
 curl http://127.0.0.1:8000/api/patients/ -H "Authorization: Bearer <access token>"
 ```
 
+`GET /api/mappings/` returns the assignments for your own patients, not every assignment in the system, because other users' patients are private.
+
 List endpoints are paginated (10 per page). Use `?page=2` to move through the results; responses contain `count`, `next`, `previous` and `results`.
 
 Doctors can be filtered with `GET /api/doctors/?specialization=cardio` (case-insensitive, partial match).
@@ -165,6 +185,20 @@ Register and login are rate limited to 20 requests per minute per IP (configurab
 - **Doctors are shared:** every user can view and assign any doctor, but only the user who added a doctor can edit or delete it.
 - **Mappings are scoped:** you only see and manage assignments for your own patients. A database constraint prevents duplicate assignments.
 - **Safe deletes:** a patient or doctor that still has an assignment cannot be deleted. The API returns `409 Conflict`, and the assignment has to be removed first. Related rows are never deleted silently.
+
+## Assignment checklist
+
+| Requirement | Where |
+|---|---|
+| Django and Django REST Framework | `config/settings.py`, the `ViewSet` and generic views in each app |
+| PostgreSQL | `DATABASES` in `config/settings.py`, credentials from `.env` |
+| JWT with `djangorestframework-simplejwt` | `REST_FRAMEWORK` and `SIMPLE_JWT` in `config/settings.py`, `accounts/views.py` |
+| Register and login endpoints | `accounts/` (`/api/auth/register/`, `/api/auth/login/`) |
+| Patient, doctor and mapping endpoints | `patients/`, `doctors/`, `mappings/` |
+| Django ORM models | `models.py` in each app, with migrations in `migrations/` |
+| Validation and error handling | Serializers, `config/validators.py`, `config/exceptions.py` (409 for blocked deletes) |
+| Environment variables for sensitive settings | `.env.example`, loaded in `config/settings.py` |
+| Authenticated-only access | `IsAuthenticated` is the default permission for every endpoint except register and login |
 
 ## Tests
 
