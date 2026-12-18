@@ -4,28 +4,99 @@ REST API for managing patients, doctors and the assignments between them, built 
 
 ## Setup
 
-Requires Python 3.10+ and PostgreSQL.
+Requires **Python 3.10+** (developed on 3.12) and **PostgreSQL 14+**.
+
+### 1. Get the code
 
 ```bash
 git clone https://github.com/utkarsh-being-dev/healthcare-django-backend.git
-cd healthcare-backend
-
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-createdb -U postgres healthcare # or: CREATE DATABASE healthcare;
-cp .env.example .env            # then fill in SECRET_KEY and DB_PASSWORD
-
-python manage.py migrate
-python manage.py runserver
+cd healthcare-django-backend
 ```
 
-To generate a secret key:
+### 2. Create a virtual environment and install packages
+
+macOS / Linux:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+Windows (PowerShell):
+
+```powershell
+py -3 -m venv venv
+venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+If PowerShell refuses to run the activation script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again. In Command Prompt use `venv\Scripts\activate.bat`.
+
+### 3. Create the database
+
+Open a PostgreSQL shell:
+
+| OS | Command |
+|---|---|
+| macOS (Homebrew) | `psql postgres` |
+| Linux (Debian/Ubuntu) | `sudo -u postgres psql` |
+| Windows | open "SQL Shell (psql)" from the Start menu, or run `psql -U postgres` |
+
+Then run (choose your own password):
+
+```sql
+CREATE USER healthcare_user WITH PASSWORD 'choose-a-password' CREATEDB;
+CREATE DATABASE healthcare OWNER healthcare_user;
+\q
+```
+
+`CREATEDB` lets Django create a temporary database when running the tests.
+
+### 4. Configure environment variables
+
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+```
+
+Generate a secret key:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
+
+Edit `.env` and fill in the values:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `SECRET_KEY` | Django secret key (required) | none |
+| `DEBUG` | `True` for local development | `False` |
+| `ALLOWED_HOSTS` | Comma-separated host names | `localhost,127.0.0.1` |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Database credentials | `healthcare` / `postgres` / empty |
+| `DB_HOST` / `DB_PORT` | Database location | `localhost` / `5432` |
+| `ACCESS_TOKEN_MINUTES` | JWT access token lifetime | `60` |
+| `AUTH_THROTTLE_RATE` | Rate limit for register and login | `10/min` |
+
+The `.env` file is ignored by git and must never be committed.
+
+### 5. Create the tables and run the server
+
+```bash
+python manage.py migrate
+python manage.py test        # optional: runs the test suite
+python manage.py runserver
+```
+
+The API is now available at http://127.0.0.1:8000/.
+
+### Troubleshooting
+
+| Error | Likely cause |
+|---|---|
+| `KeyError: 'SECRET_KEY'` | `.env` is missing or not in the project root |
+| `connection refused` | PostgreSQL is not running (macOS: `brew services start postgresql`, Linux: `sudo systemctl start postgresql`) |
+| `password authentication failed` | `DB_PASSWORD` in `.env` does not match the database user's password |
+| `permission denied to create database` (tests) | the database user was created without `CREATEDB` |
 
 ## Endpoints
 
@@ -60,7 +131,28 @@ All endpoints except register, login and refresh need the header `Authorization:
 { "patient": 1, "doctor": 1 }
 ```
 
-A Postman collection is in [`postman/`](postman/). Run "Register" and then "Login" first; the token and record ids are saved automatically.
+### Trying it out
+
+A Postman collection is in [`postman/`](postman/) and also imports into Thunder Client (VS Code). Create an environment variable `base_url` = `http://127.0.0.1:8000`, then run Register and Login first.
+
+- **Postman:** the token and record ids are saved automatically by the collection's scripts.
+- **Thunder Client:** copy the `access` token from the login response into the Bearer auth field of the other requests, and type record ids into the URLs.
+
+With curl (macOS / Linux):
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/auth/login/ \
+  -H "Content-Type: application/json" \
+  -d '{"email": "asha@example.com", "password": "Str0ng-pass-123"}'
+
+curl http://127.0.0.1:8000/api/patients/ -H "Authorization: Bearer <access token>"
+```
+
+List endpoints are paginated (10 per page). Use `?page=2` to move through the results; responses contain `count`, `next`, `previous` and `results`.
+
+Doctors can be filtered with `GET /api/doctors/?specialization=cardio` (case-insensitive, partial match).
+
+Register and login are rate limited to 10 requests per minute per IP (configurable with `AUTH_THROTTLE_RATE`). Exceeding it returns `429 Too Many Requests`.
 
 ## Design decisions
 
@@ -68,6 +160,7 @@ A Postman collection is in [`postman/`](postman/). Run "Register" and then "Logi
 - **Patient privacy:** querysets are filtered by the logged-in user, so someone else's patient returns 404 rather than revealing that it exists.
 - **Doctors are shared:** every user can view and assign any doctor, but only the user who added a doctor can edit or delete it.
 - **Mappings are scoped:** you only see and manage assignments for your own patients. A database constraint prevents duplicate assignments.
+- **Safe deletes:** a patient or doctor that still has an assignment cannot be deleted. The API returns `409 Conflict`, and the assignment has to be removed first. Related rows are never deleted silently.
 
 ## Tests
 
@@ -89,6 +182,6 @@ mappings/   patient-doctor assignments
 
 ## Possible improvements
 
-- Pagination and filtering on list endpoints
-- Rate limiting on the auth endpoints
+- Filtering on more fields and search
+- Token blacklist and logout
 - API documentation with OpenAPI / Swagger
