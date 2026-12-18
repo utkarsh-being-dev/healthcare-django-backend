@@ -35,3 +35,14 @@ class DoctorTests(APITestCase):
     def test_email_must_be_unique(self):
         response = self.client.post("/api/doctors/", {**self.data, "email": "MEHTA@example.com"})
         self.assertEqual(response.status_code, 400)
+
+    def test_invalid_phone_is_rejected(self):
+        response = self.client.post(
+            "/api/doctors/", {**self.data, "email": "new@example.com", "phone": "12ab"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("phone", response.data)
+
+    def test_login_required(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get("/api/doctors/").status_code, 401)

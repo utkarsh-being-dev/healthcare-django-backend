@@ -55,3 +55,15 @@ class MappingTests(APITestCase):
         self.assertEqual(self.client.post("/api/mappings/", self.data).status_code, 400)
         self.assertEqual(self.client.get(f"/api/mappings/{self.patient.id}/").status_code, 404)
         self.assertEqual(self.client.delete(f"/api/mappings/{mapping_id}/").status_code, 404)
+
+    def test_unknown_doctor_is_rejected(self):
+        response = self.client.post(
+            "/api/mappings/", {"patient": self.patient.id, "doctor": 9999}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("doctor", response.data)
+
+    def test_login_required(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get("/api/mappings/").status_code, 401)
+        self.assertEqual(self.client.get(f"/api/mappings/{self.patient.id}/").status_code, 401)

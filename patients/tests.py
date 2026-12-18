@@ -53,3 +53,12 @@ class PatientTests(APITestCase):
 
         response = self.client.get("/api/patients/?page=2")
         self.assertEqual(len(response.data["results"]), 2)
+
+    def test_partial_update_with_patch(self):
+        patient = Patient.objects.create(
+            created_by=self.user, name="Meera", age=28, gender="female"
+        )
+        response = self.client.patch(f"/api/patients/{patient.id}/", {"age": 29})
+        self.assertEqual(response.status_code, 200)
+        patient.refresh_from_db()
+        self.assertEqual((patient.name, patient.age), ("Meera", 29))

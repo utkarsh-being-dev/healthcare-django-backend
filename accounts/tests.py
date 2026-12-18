@@ -49,3 +49,18 @@ class AuthTests(APITestCase):
                 self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
             response = self.client.post("/api/auth/login/", credentials)
         self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_refresh_token_returns_new_access_token(self):
+        self.client.post("/api/auth/register/", self.payload)
+        login = self.client.post(
+            "/api/auth/login/", {"email": "asha@example.com", "password": "Str0ng-pass-123"}
+        )
+        response = self.client.post("/api/auth/refresh/", {"refresh": login.data["refresh"]})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", response.data)
+
+    def test_missing_fields_are_reported(self):
+        response = self.client.post("/api/auth/register/", {"email": "x@example.com"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)
+        self.assertIn("password", response.data)
