@@ -10,7 +10,7 @@ class Patient(models.Model):
         OTHER = "other", "Other"
 
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="patients"
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="patients"
     )
     name = models.CharField(max_length=100)
     age = models.PositiveSmallIntegerField(validators=[MaxValueValidator(120)])

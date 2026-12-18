@@ -5,7 +5,7 @@ from django.db import models
 
 class Doctor(models.Model):
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="doctors"
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="doctors"
     )
     name = models.CharField(max_length=100)
     specialization = models.CharField(max_length=100)

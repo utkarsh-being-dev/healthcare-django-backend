@@ -33,6 +33,22 @@ class MappingTests(APITestCase):
         self.client.post("/api/mappings/", self.data)
         self.assertEqual(self.client.post("/api/mappings/", self.data).status_code, 400)
 
+    def test_assigned_patient_and_doctor_cannot_be_deleted(self):
+        mapping_id = self.client.post("/api/mappings/", self.data).data["id"]
+
+        response = self.client.delete(f"/api/patients/{self.patient.id}/")
+        self.assertEqual(response.status_code, 409)
+
+        self.client.force_authenticate(self.other)
+        response = self.client.delete(f"/api/doctors/{self.doctor.id}/")
+        self.assertEqual(response.status_code, 409)
+        self.assertTrue(Doctor.objects.filter(id=self.doctor.id).exists())
+
+        # once the assignment is removed, deleting works again
+        self.client.force_authenticate(self.user)
+        self.client.delete(f"/api/mappings/{mapping_id}/")
+        self.assertEqual(self.client.delete(f"/api/patients/{self.patient.id}/").status_code, 204)
+
     def test_cannot_touch_another_users_patient(self):
         mapping_id = self.client.post("/api/mappings/", self.data).data["id"]
         self.client.force_authenticate(self.other)
