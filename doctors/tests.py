@@ -18,6 +18,16 @@ class DoctorTests(APITestCase):
         self.assertEqual(self.client.put(self.url, self.data).status_code, 403)
         self.assertEqual(self.client.delete(self.url).status_code, 403)
 
+    def test_filter_by_specialization(self):
+        self.client.post(
+            "/api/doctors/",
+            {"name": "Dr. Rao", "specialization": "Dermatology", "email": "rao@example.com"},
+        )
+        response = self.client.get("/api/doctors/?specialization=cardio")
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["name"], "Dr. Mehta")
+        self.assertEqual(self.client.get("/api/doctors/").data["count"], 2)
+
     def test_creator_can_update(self):
         response = self.client.put(self.url, {**self.data, "experience_years": 8})
         self.assertEqual(response.data["experience_years"], 8)
