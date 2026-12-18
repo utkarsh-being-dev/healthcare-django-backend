@@ -65,7 +65,7 @@ Generate a secret key:
 python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-Edit `.env` and fill in the values:
+Edit `.env` and fill in the values. `DB_NAME`, `DB_USER` and `DB_PASSWORD` must match the database and user you created in step 3 (or use your own existing database and user):
 
 | Variable | Meaning | Default |
 |---|---|---|
