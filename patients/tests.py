@@ -40,4 +40,16 @@ class PatientTests(APITestCase):
         url = f"/api/patients/{patient.id}/"
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(self.client.delete(url).status_code, 404)
-        self.assertEqual(self.client.get("/api/patients/").data, [])
+        self.assertEqual(self.client.get("/api/patients/").data["results"], [])
+
+    def test_list_is_paginated(self):
+        Patient.objects.bulk_create(
+            [Patient(created_by=self.user, name=f"P{i}", age=20, gender="male") for i in range(12)]
+        )
+        response = self.client.get("/api/patients/")
+        self.assertEqual(response.data["count"], 12)
+        self.assertEqual(len(response.data["results"]), 10)
+        self.assertIsNotNone(response.data["next"])
+
+        response = self.client.get("/api/patients/?page=2")
+        self.assertEqual(len(response.data["results"]), 2)

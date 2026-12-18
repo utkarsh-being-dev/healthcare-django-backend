@@ -27,7 +27,7 @@ class MappingTests(APITestCase):
         self.assertEqual(response.data[0]["doctor"]["name"], "Dr. Mehta")
 
         self.assertEqual(self.client.delete(f"/api/mappings/{mapping_id}/").status_code, 204)
-        self.assertEqual(self.client.get("/api/mappings/").data, [])
+        self.assertEqual(self.client.get("/api/mappings/").data["results"], [])
 
     def test_same_doctor_cannot_be_assigned_twice(self):
         self.client.post("/api/mappings/", self.data)
