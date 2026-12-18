@@ -1,9 +1,16 @@
+from unittest.mock import patch
+
+from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APITestCase
+from rest_framework.throttling import ScopedRateThrottle
 
 
 class AuthTests(APITestCase):
     payload = {"name": "Asha", "email": "asha@example.com", "password": "Str0ng-pass-123"}
+
+    def setUp(self):
+        cache.clear()  # throttle counters live in the cache
 
     def test_register_and_login(self):
         response = self.client.post("/api/auth/register/", self.payload)
@@ -33,3 +40,12 @@ class AuthTests(APITestCase):
             "/api/auth/login/", {"email": "asha@example.com", "password": "nope"}
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_login_is_rate_limited(self):
+        credentials = {"email": "asha@example.com", "password": "wrong"}
+        with patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"auth": "3/min"}):
+            for _ in range(3):
+                response = self.client.post("/api/auth/login/", credentials)
+                self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+            response = self.client.post("/api/auth/login/", credentials)
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
