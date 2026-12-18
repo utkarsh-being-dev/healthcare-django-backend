@@ -76,6 +76,7 @@ CREATE DATABASE healthcare OWNER healthcare_user;
 ```bash
 cp .env.example .env        # Windows: copy .env.example .env
 ```
+Edit the .env file and put your changed password in the env file in front of `DB_PASSWORD`.
 
 Generate a secret key:
 
